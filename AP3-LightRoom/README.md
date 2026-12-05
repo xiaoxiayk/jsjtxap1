@@ -3,9 +3,9 @@
 > 课程：计算机图形学应用 · 作业 AP3
 > 姓名：杨灿 · 学号：2406100425 · 班级：软件 242
 >
-> 运行方式：在项目根目录启动任意静态服务器（如 `python3 -m http.server 8765`），
-> 浏览器打开 `http://localhost:8765/index.html`（需支持 WebGL 2.0 的 Chrome / Edge / Firefox）。
-> 直接双击 index.html 会因 CORS 无法加载纹理与着色器，必须走 http。
+> 这个项目不能直接双击 index.html 打开，因为浏览器会拦下纹理和着色器文件的加载，页面会是黑的；
+> 正确做法是先在项目根目录起一个本地服务器，比如运行 `python3 -m http.server 8765`，
+> 然后在浏览器里输入 `http://localhost:8765/index.html`，Chrome、Edge、Firefox 都行，版本别太旧，要支持 WebGL 2.0。
 
 ---
 
@@ -13,14 +13,14 @@
 
 | 作业要求 | 实现 | 关键代码 |
 | --- | --- | --- |
-| 房间场景 ≥ 5 物体 + 方向光/点光 + 地面接影 | 木地板、三面墙、木桌、木箱、大理石基座、铬球、红/蓝球、落地灯（灯座/灯柱/灯罩/灯泡）共 12 个物体；方向光 + 点光（带距离衰减） | `js/scene.js`、`js/config.js` |
-| 手写 Phong 着色器，4 个参数以 uniform 暴露并可实时调节 | 环境光强度 `uAmbIntensity`、漫反射颜色 `uDiffuse`、镜面强度 `uSpecIntensity`、高光指数 `uShininess`，滑条实时联动 | `index.html`（fragment-phong）、`js/ui.js` |
-| 三分量（环境/漫反射/镜面）独立开关 | `uAmbOn / uDiffOn / uSpecOn` 三个 uniform，面板复选框即改即生效 | `index.html`、`js/ui.js` |
-| 位图纹理 + UV 坐标 + 片元采样 | `texImage2D` 上传木地板/砖墙/木箱/大理石/灰泥 5 张位图，顶点携带 UV，片元 `texture(uTexMap, vUV)` 采样 | `js/main.js`（loadTexture）、`index.html` |
-| 立方体贴图环境贴图（高反射物体） | 铬球：6 张 cubemap 组成室内环境，片元按 `reflect(-V, N)` 采样 `texture(uEnvMap, R)`，带 Fresnel 混合 | `index.html`（vertex-env / fragment-env）、`js/main.js`（loadCubemap） |
-| 阴影贴图（FBO 两遍渲染，参数可调） | 第一遍从光源渲染深度到 FBO；第二遍投影比较生成 0/1 阴影因子；阴影相机 FOV / Near / Far / Bias / PCF 全部可调 | `js/shadows.js`、`index.html`（vertex-shadow / fragment-shadow） |
-| 颜色编码拾取 + 高亮 + 材质面板联动 | 第三套着色器把 id+1 编码进 RGB 渲染到拾取 FBO，`readPixels` 反解 id；选中物体橙色描边，面板绑定该物体材质参数 | `js/picking.js`、`index.html`（vertex-pick / fragment-pick）、`js/ui.js` |
-| 扩展 E3：Blinn–Phong 切换 | 面板复选框切换 Phong / Blinn–Phong（半程向量 H），对比见 `screenshots/blinn_phong.png` 与 `blinn_blinn.png` | `index.html`（fragment-phong 的 `uBlinn` 分支） |
+| 房间场景 ≥ 5 物体 + 方向光/点光 + 地面接影 | 场景做的是一个房间，里面一共摆了 12 个东西，木地板、三面墙、木桌、木箱、大理石基座、铬球、红球蓝球，另外还有一盏落地灯，灯座灯柱灯罩灯泡这些零件都是分开做的；灯给了两盏，一盏方向光一盏点光，点光在远处会变暗，地面能接住影子 | `js/scene.js`、`js/config.js` |
+| 手写 Phong 着色器，4 个参数以 uniform 暴露并可实时调节 | Phong 着色器的代码是我照着公式一点点写的，4 个要调的参数做成了 uniform，环境光强度 `uAmbIntensity`、漫反射颜色 `uDiffuse`、镜面强度 `uSpecIntensity`、高光指数 `uShininess`，页面右边的滑条一动，画面马上就变 | `index.html`（fragment-phong）、`js/ui.js` |
+| 三分量（环境/漫反射/镜面）独立开关 | 环境光、漫反射、镜面反射这三块各有一个开关，对应 `uAmbOn / uDiffOn / uSpecOn` 三个 uniform，在面板上打勾就行，勾上马上生效 | `index.html`、`js/ui.js` |
+| 位图纹理 + UV 坐标 + 片元采样 | 贴图准备了 5 张，木地板、砖墙、木箱、大理石、灰泥，都是用程序画出来的图片，通过 `texImage2D` 交给 GPU，物体的顶点带着 UV 坐标，每个像素的颜色最后是靠 `texture(uTexMap, vUV)` 从图里查出来的 | `js/main.js`（loadTexture）、`index.html` |
+| 立方体贴图环境贴图（高反射物体） | 铬球做了环境反射，做法是用 6 张 cubemap 图拼出一个假想的室内环境，球面上每个点按 `reflect(-V, N)` 算出反射方向去采样 `texture(uEnvMap, R)`，另外掺了一点 Fresnel，这样球的边缘反光会弱一点，看起来更像真球 | `index.html`（vertex-env / fragment-env）、`js/main.js`（loadCubemap） |
+| 阴影贴图（FBO 两遍渲染，参数可调） | 影子是分两遍画的，第一遍把相机搬到光源位置，把场景深度写进一个 FBO，第二遍再切回正常相机，逐个像素比较深度，比出来的结果就是 0 或 1 的阴影因子；阴影相机的 FOV、Near、Far、Bias、PCF 这些都在面板上，随时能改 | `js/shadows.js`、`index.html`（vertex-shadow / fragment-shadow） |
+| 颜色编码拾取 + 高亮 + 材质面板联动 | 拾取用的是第三套着色器，思路是把每个物体的 id+1 塞进颜色里画到一张看不见的 FBO 上，鼠标点哪里就用 `readPixels` 读哪里的像素，把 id 反推出来；点中的物体会加一圈橙色发光描边，右边的面板也会跟着切到这个物体的材质参数 | `js/picking.js`、`index.html`（vertex-pick / fragment-pick）、`js/ui.js` |
+| 扩展 E3：Blinn–Phong 切换 | 面板上有一个复选框，勾上就切换成 Blinn–Phong，它和 Phong 的区别是高光计算改用半程向量 H，两种效果的对比图放在 `screenshots/blinn_phong.png` 和 `blinn_blinn.png` 里 | `index.html`（fragment-phong 的 `uBlinn` 分支） |
 
 操作说明：左键点击拾取物体 · 拖拽旋转视角 · 滚轮缩放 · 右侧面板实时调节全部参数。
 
@@ -45,15 +45,15 @@
              color = mix(uDiffuse, texColor.rgb, uUseTex) → 参与 Phong 三分量计算
 ```
 
-要点：
+这张图的流程说明一下：
 
-- `loadTexture()` 里用 `UNPACK_FLIP_Y_WEBGL` 翻转 Y 轴，使图像坐标与 UV 方向一致；
-- 每个物体的 `mat.tex` 是纹理表键名，`drawLit` 按物体切换绑定；`uUseTex` 决定是否参与混合（无纹理物体自动回落到纯色漫反射）；
-- 立方体贴图单独走 `loadCubemap()`（6 个面分别 `texImage2D` 到 `TEXTURE_CUBE_MAP` 的 6 个目标，不做 Y 翻转），绑定在纹理单元 1。
+- 图片刚加载进来的时候 Y 方向和 UV 是反着的，所以 `loadTexture()` 里开了 `UNPACK_FLIP_Y_WEBGL` 让它先翻转一下，不翻的话贴出来是倒的；
+- 每个物体自己带一个 `mat.tex` 记录要贴哪张图，真正画的时候 `drawLit` 会一个一个物体换绑纹理；要不要混入贴图颜色由 `uUseTex` 控制，没有贴图的物体就直接用纯色，不会出错；
+- 立方体贴图没有走 `loadTexture()`，它是单独调 `loadCubemap()` 加载的，6 个面分别 `texImage2D` 到 `TEXTURE_CUBE_MAP` 的 6 个目标上，这一步同样不做 Y 翻转，绑定的纹理单元是 1 号。
 
 ### 2.2 木箱 UV 展开（十字展开示意）
 
-木箱六个面共用同一张 `crate.jpg`（512×512，含边框木条 + 对角加固条 + 铆钉），每面 UV 覆盖整张图 [0,1]²：
+木箱六个面贴的是同一张 `crate.jpg`，尺寸 512×512，图里画了边框木条、对角加固条和几颗铆钉，每个面的 UV 都铺满整张图，范围是 [0,1]²，展开出来是一个十字：
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" width="560" height="420" font-family="monospace" font-size="13">
@@ -78,8 +78,9 @@
 </svg>
 ```
 
-将上面 SVG 保存为 `uv_chart.svg` 或粘贴到任意支持 SVG 的查看器即可显示十字展开图。
-（对应实现：`js/geometry.js → createBoxData()`，六面各自 push 4 顶点 UV 与法线。）
+上面这段 SVG 存成 `uv_chart.svg`，或者贴到任意能打开 SVG 的工具里，就能看到这张十字展开图。
+对应的代码在 `js/geometry.js` 的 `createBoxData()` 里，六个面各自 push 4 个顶点的 UV 和法线；
+地板和墙面不一样，它们用的是 `createPlaneData`，UV 写成大于 1 的数，配合 REPEAT 让一张图重复铺满。
 
 ---
 
@@ -100,22 +101,23 @@
                                                 （PCF：3×3 采样取平均软化边缘）
 ```
 
-- 深度 FBO：`DEPTH_COMPONENT24` 深度纹理 + `drawBuffers([gl.NONE])`（只写深度不写颜色）；
-- 光源相机参数（FOV/Near/Far）与深度偏移 Bias 全部暴露在面板上，可现场演示 shadow acne 与 bias 的关系；
-- PCF 3×3 软化锯齿边，可开关对比。
-- 对比截图：`screenshots/shadow_on.png` / `shadow_off.png`。
+这个两遍流程几个关键点：
+
+- 存深度的 FBO 用的是 `DEPTH_COMPONENT24` 格式的深度纹理，搭配 `drawBuffers([gl.NONE])`，也就是说颜色通道是关掉的，只往里写深度；
+- 光源相机可以调的量有 FOV、Near、Far，再加上控制深浅比较余量的 Bias，全都接到了面板上，把 Bias 调小马上能看到 shadow acne，也就是物体表面出现一条条黑纹的现象，调大又会出彼得平移，所以这个参数要慢慢试；
+- 锯齿感的影边靠 PCF 3×3 采样取平均来糊化，面板上能开关，开关一对比就明白它干了什么。
+- 前后对比图在 `screenshots/shadow_on.png` 和 `shadow_off.png`。
 
 ---
 
 ## 四、颜色编码拾取
 
-1. **编码**：拾取通道用第三套着色器（vertex-pick/fragment-pick），把物体 id+1 写进颜色：`outColor = vec4(float(id+1)/255.0, 0, 0, 1)`，渲染到与画布同尺寸的离屏 FBO（RGBA8 + 深度 renderbuffer）；
-2. **点击**：鼠标点击画布时只跑拾取通道一次，`readPixels` 读取点击处 1 像素，R 通道 -1 还原物体 id（0 = 背景）；
-3. **联动**：选中后
-   - 该物体在正常通道以 `uHighlight=1.0` 绘制橙色描边发光；
-   - 右侧面板「选中物体材质」区解锁，滑条实时改写该物体的环境系数 / 漫反射颜色 / 镜面强度 / 高光指数 / 反射率；
-   - 点击空白处或「取消选中」恢复。
-4. 需要把 CSS 像素换算成 backing store 像素（devicePixelRatio），并翻转 Y 轴后再 `readPixels`。
+1. **编码**：拾取通道是第三套着色器，文件里叫 vertex-pick 和 fragment-pick，它把每个物体的 id 加 1 塞进颜色的 R 通道，写成 `outColor = vec4(float(id+1)/255.0, 0, 0, 1)`，画到一张和画布一样大的离屏 FBO 上，这张 FBO 是 RGBA8 格式外加一个深度 renderbuffer，用户看不到这次绘制；
+2. **点击**：鼠标在画布上点下去，程序只跑一遍拾取通道，然后 `readPixels` 把点击位置那 1 个像素读回来，R 通道的值减 1 就是物体 id，读出来是 0 的话说明点在了背景上；
+3. **联动**：选中一个物体之后，正常画面里它会以 `uHighlight=1.0` 画出一圈橙色发光描边；
+   右边面板的「选中物体材质」区域同时解锁，里面的滑条直接连着这个物体的环境系数、漫反射颜色、镜面强度、高光指数和反射率，一拖就变；
+   点空白处或者点「取消选中」就能退回原来的状态。
+4. 还有一个容易踩的坑：CSS 像素和画布像素不是一回事，要先按 devicePixelRatio 换算一遍，Y 轴再翻一下，之后才能去 `readPixels`，顺序不对读出来的就是别的位置。
 
 演示截图：`screenshots/picking_demo.png`（铬球被选中，HUD 与面板联动）。
 
@@ -123,13 +125,13 @@
 
 ## 五、扩展点 E3：Blinn–Phong
 
-fragment-phong 中按 `uBlinn` 分支计算镜面项：
+fragment-phong 里留了一个 `uBlinn` 分支，镜面那部分照它来算：
 
 - Phong：`spec = pow(max(dot(R, V), 0), shininess)`（R = reflect(-L, N)）
 - Blinn–Phong：`spec = pow(max(dot(H, N), 0), shininess)`（H = normalize(L + V)）
 
-半程向量计算量更小，且在高光指数较大时高光形状更紧凑、更接近真实BRDF。对比截图见
-`screenshots/blinn_phong.png`（Phong）与 `screenshots/blinn_blinn.png`（Blinn–Phong）。
+把两个公式放在一起比，半程向量算起来省事一点，而且高光指数调大之后，Blinn–Phong 的高光形状会收得比较紧，跟真实材质的表现更接近，所以很多引擎默认用的都是它。两种效果的对比截图在
+`screenshots/blinn_phong.png`（Phong）和 `screenshots/blinn_blinn.png`（Blinn–Phong）里，切一下面板上的复选框就能看到差别。
 
 ---
 
@@ -172,6 +174,6 @@ AP3-LightRoom/
 
 ## 八、已解决的渲染问题备忘
 
-1. **圆柱/灯罩“皇冠”锯齿**：侧面四边形第二个三角形索引误用 `b+3`（下一段的底面顶点），应为 `b+2`（本段另一侧顶点），导致每个侧面出现一个跨两段的高瘦三角形。修正 `createCylinderData` / `createLampShadeData` 后消失。
-2. 背面剔除开启前统一校准了地板/球体/圆柱端盖/灯罩的绕序（从外部看逆时针为正面）。
-3. 相机默认机位放在房间内部，避免越过墙体外侧看到墙体背面。
+1. **圆柱/灯罩“皇冠”锯齿**：这个 bug 花了我最多时间，场景做完之后大理石基座和落地灯的上半圈一直长着一圈锯齿状的尖刺，看上去像皇冠一样，换视角也去不掉。我一开始以为是光照和阴影的问题，把阴影关了、把贴图换了都没用，后来写了个对页面把几何换成盒子，锯齿一下子没了，才确定是圆柱几何本身的问题。对着索引检查之后发现，侧面四边形第二个三角形的索引写错了，写成了 `b+3`，那个位置是下一段的底面顶点，应该用 `b+2`，也就是本段另一侧的顶点，这一错，每个侧面都会多出一个跨两段的高瘦三角形，48 段叠起来就是那圈“皇冠”。把 `createCylinderData` 和 `createLampShadeData` 改过来之后，锯齿就再没出现过。
+2. 开背面剔除之前还需要把每个面的绕序检查一遍，地板、球体、圆柱端盖、灯罩都改过，原则是从外面看是逆时针才算正面，有一条边序写反的话那块面就会被当成背面剔掉，画面上直接缺一块。
+3. 相机的默认位置一开始放在房间外面，镜头能看到墙的背面，画面上有一块发暗的地方，后来我把默认机位挪到了房间里面，这个问题就没有了。
