@@ -2,10 +2,16 @@
 
 > 课程：计算机图形学应用 · 作业 AP3
 > 姓名：杨灿 · 学号：2406100425 · 班级：软件 242
->
-> 这个项目不能直接双击 index.html 打开，因为浏览器会拦下纹理和着色器文件的加载，页面会是黑的；
-> 正确做法是先在项目根目录起一个本地服务器，比如运行 `python3 -m http.server 8765`，
+
+## 在线演示（点击即可打开，无需本地运行）
+
+**<https://xiaoxiayk.github.io/jsjtxap1/AP3-LightRoom/>**
+
+仓库源码：<https://github.com/xiaoxiayk/jsjtxap1>
+
+> 本地运行方式：先在项目根目录起一个本地服务器，比如运行 `python3 -m http.server 8765`，
 > 然后在浏览器里输入 `http://localhost:8765/index.html`，Chrome、Edge、Firefox 都行，版本别太旧，要支持 WebGL 2.0。
+> 这个项目不能直接双击 index.html 打开，因为浏览器会拦下纹理和着色器文件的加载，页面会是黑的，所以必须走 http 方式。
 
 ---
 
